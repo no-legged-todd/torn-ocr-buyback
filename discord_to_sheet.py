@@ -14,6 +14,9 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+VERSION = "1.3.0"
+RELEASED = "2026-12-20 19:43 EST"
+
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"
 FIRST_RUN_MESSAGES = 50   # how many recent messages the very first run looks at
 PRICE_JUMP = 1.5          # flag an item if its price is 1.5x higher or lower than last time
@@ -451,4 +454,5 @@ if __name__ == "__main__":
     missing = [n for n in needed if not os.environ.get(n)]
     if missing:
         sys.exit("Missing GitHub secrets: " + ", ".join(missing))
+    print(f"discord_to_sheet v{VERSION} ({RELEASED}), run started {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
     run(Sheet(), os.environ["DISCORD_CHANNEL_ID"].strip())
