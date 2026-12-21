@@ -9,10 +9,10 @@ Menu names may differ slightly from what is written here.
 1. Go to https://discord.com/developers/applications and create a new application.
 2. On the **Bot** page, turn on **Message Content Intent**. Without it, screenshots come back blank.
 3. Reset and copy the bot token. Save it somewhere private.
-4. Under **OAuth2**, use the URL generator: tick the **bot** scope, then **View Channels** and **Read Message History**. Copy the link.
+4. Under **OAuth2**, use the URL generator: tick the **bot** scope, then **View Channels**, **Read Message History**, **Add Reactions** and **Send Messages**. Copy the link.
 5. Send the server admin this message with the link:
 
-> Hi! Could you add this bot to the server for me? It reads the trade screenshots in one channel and logs the items and prices in my spreadsheet. It only needs View Channel and Read Message History, and only in that channel. It can't post or change anything. Here's the link: [paste link]
+> Hi! Could you add this bot to the server for me? It reads the trade screenshots in one channel and logs the items and prices in my spreadsheet. It only needs View Channel, Read Message History, Add Reactions and Send Messages, and only in that channel. It marks each screenshot with a reaction once it's logged, and replies only when a screenshot needs a second look. Here's the link: [paste link]
 
 6. In Discord, turn on Developer Mode (Settings, Advanced). Right-click the channel and choose **Copy Channel ID**.
 
@@ -45,7 +45,7 @@ Create one at https://platform.claude.com and add a small amount of credit. This
 If a run fails, open it in the Actions tab. The last line says what went wrong. Nothing is skipped: the next run picks up where it stopped.
 
 ## Using the Sheet
-The script adds six tabs and leaves your other tabs alone.
+The script adds seven tabs and leaves your other tabs alone.
 
 | Tab | What it holds |
 |---|---|
@@ -55,7 +55,9 @@ The script adds six tabs and leaves your other tabs alone.
 | Price Changes | Each time an item's price each changed, newest first |
 | Summary | Total money spent, and how many orders need a check |
 | State | The script's bookmark. Leave it alone |
+| Reactions | Which reaction each Discord post shows. Leave it alone |
 
 - **Status in Orders decides what counts.** Only `OK` is counted. To clear a `Check`, compare it with the Discord link, fix the numbers in Orders or Items, and change the status to `OK`. Use `Ignore` to leave it out.
+- **Discord reactions show what happened to each post:** ✅ counted, ⚠️ needs a check (the bot also replies with the reason), 🔁 duplicate, ❌ ignored. When you change a Status in Orders, the reaction updates on the next run.
 - **Inventory, Price Changes and Summary are rebuilt every run**, so don't type in them.
 - **Starting stock, sales or items used:** add a row to Items with the Order ID and Line total blank. Use a negative quantity for items that left.
