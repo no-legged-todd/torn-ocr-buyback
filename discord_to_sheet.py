@@ -101,6 +101,29 @@ def new_messages(channel, last_id):
     return found
 
 
+def prepare_image(raw):
+    """Check the file really is a picture, shrink very large ones, and re-save it as PNG.
+    Returns base64 text, or None if it can't be opened."""
+    from io import BytesIO
+    from PIL import Image
+    try:
+        img = Image.open(BytesIO(raw))
+        img.seek(0)                                   # first frame of a GIF
+        img = img.convert("RGB")
+    except Exception:
+        return None
+    longest = max(img.size)
+    if longest > 7900:                                # Claude refuses images over 8000 px on a side
+        img = img.resize([max(1, round(v * 7900 / longest)) for v in img.size])
+    for _ in range(4):                                # keep under the size limit
+        out = BytesIO()
+        img.save(out, "PNG")
+        if out.tell() <= MAX_IMAGE_BYTES:
+            return base64.b64encode(out.getvalue()).decode()
+        img = img.resize([max(1, round(v * 0.75)) for v in img.size])
+    return None
+
+
 def message_images(msg):
     attachments = list(msg.get("attachments") or [])
     for snap in msg.get("message_snapshots") or []:      # forwarded posts
@@ -108,14 +131,12 @@ def message_images(msg):
     images = []
     for a in attachments:
         kind = (a.get("content_type") or "").split(";")[0]
-        if kind not in IMAGE_TYPES:
+        name = (a.get("filename") or "").lower()
+        if kind not in IMAGE_TYPES and not name.endswith((".png", ".jpg", ".jpeg", ".webp", ".gif")):
             continue
         r = requests.get(a["url"], timeout=60)
         r.raise_for_status()
-        if len(r.content) > MAX_IMAGE_BYTES:
-            images.append((kind, None, r.content))
-        else:
-            images.append((kind, base64.b64encode(r.content).decode(), r.content))
+        images.append(("image/png", prepare_image(r.content), r.content))
     return images
 
 
@@ -125,7 +146,7 @@ def read_screenshots(images):
     """Returns (orders, problem). Account and outage errors are raised so the next run retries."""
     import anthropic
     if any(data is None for _, data, _ in images):
-        return [], "Image file is too large to read"
+        return [], "The image file could not be opened"
     content = [{"type": "image", "source": {"type": "base64", "media_type": k, "data": d}} for k, d, _ in images]
     content.append({"type": "text", "text": PROMPT})
     try:
@@ -134,8 +155,9 @@ def read_screenshots(images):
             messages=[{"role": "user", "content": content}],
             output_config={"format": {"type": "json_schema", "schema": SCHEMA}})
     except anthropic.BadRequestError as e:
-        if "image" in str(e).lower():
-            return [], "Claude could not open the image"
+        detail = getattr(e, "message", "") or str(e)
+        if "image" in detail.lower():
+            return [], "Claude could not open the image: " + detail[:300]
         raise
     if reply.stop_reason != "end_turn":
         return [], f"Reading stopped early ({reply.stop_reason})"
