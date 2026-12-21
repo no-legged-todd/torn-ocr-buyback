@@ -1,10 +1,13 @@
 # Changelog
 
-Times are US Eastern. Each version is also a Git tag (for example `v1.3.0`) on GitHub.
+Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
+
+## v1.3.1 — 2026-12-20 19:44 EST
+- Corrects this changelog's notes on version tags.
 
 ## v1.3.0 — 2026-12-20 19:43 EST
 - Shows the version number and run time in the run log.
-- Adds this changelog and version tags.
+- Adds this changelog.
 
 ## v1.2.0 — 2026-12-20 19:40 EST
 - Reacts to each Discord post with its status: ✅ counted, ⚠️ needs a check, 🔁 duplicate, ❌ ignored.
