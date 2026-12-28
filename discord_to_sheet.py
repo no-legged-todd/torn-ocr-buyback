@@ -1,6 +1,6 @@
 """Read trade screenshots from one Discord channel and log them in a Google Sheet.
 
-Runs once and exits; GitHub Actions starts it every hour (see hourly.yml).
+Runs once and exits; GitHub Actions starts it on a schedule (see hourly.yml).
 All secrets come from environment variables. Never type them into this file.
 """
 import base64
@@ -14,8 +14,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-VERSION = "1.4.2"
-RELEASED = "2026-12-27 22:08 EST"
+VERSION = "1.4.3"
+RELEASED = "2026-12-27 22:10 EST"
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"
 FIRST_RUN_MESSAGES = 50   # how many recent messages the very first run looks at
@@ -90,7 +90,7 @@ def discord_get(path, params):
              403: "The bot can't read this channel. It needs View Channel and Read Message History there.",
              404: "Channel not found. Check DISCORD_CHANNEL_ID."}
     if r.status_code != 200:
-        raise RuntimeError(f"Discord error {r.status_code}. {hints.get(r.status_code, 'It will retry next hour.')}")
+        raise RuntimeError(f"Discord error {r.status_code}. {hints.get(r.status_code, 'It will retry next run.')}")
     return r.json()
 
 

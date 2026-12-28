@@ -10,7 +10,7 @@ Each one fits in a single Discord message (under 2,000 characters). Update them 
 Trade screenshots posted in this channel are now logged in our Google Sheet automatically. No more typing in items and prices by hand.
 
 **What it does**
-• Once an hour, a bot reads new screenshots posted here
+• Through the day, a bot reads new screenshots posted here
 • It records every item, quantity and price, plus the total
 • The sheet keeps a running inventory, each item's latest and average price, price changes over time, and total money spent
 
@@ -34,7 +34,7 @@ Nothing new. Post screenshots like you already do. Make sure the whole list and 
 Repo: https://github.com/no-legged-todd/torn-ocr-buyback
 
 **Stack**
-• Python 3.12 script, run hourly by GitHub Actions cron (`:17`), plus a manual Run button
+• Python 3.12 script, run by GitHub Actions cron (set to every 10 minutes; GitHub skips some), plus a manual Run button
 • Discord REST API v10 with a bot token. No gateway connection; it reads channel history with an `after=` bookmark
 • Claude API (vision) reads the screenshots. Output is forced to a JSON schema (structured outputs), so we always get `{orders:[{total, items:[{name, quantity, line_total}]}]}`
 • Google Sheets through a service account (gspread)

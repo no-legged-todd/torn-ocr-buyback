@@ -2,13 +2,13 @@
 
 > These are the notes for Claude Code. In Claude Code, rename or copy this file to `CLAUDE.md` at the repo root so it loads automatically.
 
-Reads trade screenshots posted in one Discord channel, uses Claude (vision) to pull out each item, quantity and row total, and logs them in a Google Sheet. It runs once an hour on GitHub Actions and marks each Discord post with a reaction showing what happened to it.
+Reads trade screenshots posted in one Discord channel, uses Claude (vision) to pull out each item, quantity and row total, and logs them in a Google Sheet. It runs on a GitHub Actions schedule and marks each Discord post with a reaction showing what happened to it.
 
 Owner: Todd (GitHub `no-legged-todd`). The screenshots come from Torn (torn.com). Prices are in Torn dollars.
 
 ## Files
 - `discord_to_sheet.py`: the whole program. It runs once and exits.
-- `.github/workflows/hourly.yml`: runs it at :17 past every hour, and from the Actions tab's Run workflow button.
+- `.github/workflows/hourly.yml`: tries to run it every 10 minutes (GitHub skips many scheduled runs; hourly slots gave only 4–5 runs a day), and from the Actions tab's Run workflow button.
 - `test_sync.py`: offline tests with no network and no keys. Run them with `python test_sync.py`; it must print `ALL PASS`.
 - `README.md`: setup guide for a non-technical reader. Keep it in plain language.
 - `CHANGELOG.md`: one dated entry per version, newest first.
