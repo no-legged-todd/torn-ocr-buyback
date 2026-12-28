@@ -14,8 +14,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-VERSION = "1.4.1"
-RELEASED = "2026-12-27 22:07 EST"
+VERSION = "1.4.2"
+RELEASED = "2026-12-27 22:08 EST"
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"
 FIRST_RUN_MESSAGES = 50   # how many recent messages the very first run looks at
