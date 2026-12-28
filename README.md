@@ -40,7 +40,7 @@ Create one at https://platform.claude.com and add a small amount of credit. This
 | `GOOGLE_SERVICE_ACCOUNT` | Everything inside the JSON key file |
 | `GOOGLE_SHEET_ID` | The Sheet ID |
 
-5. Open the **Actions** tab, pick **Discord to Sheet**, and press **Run workflow**. The first run reads the channel's last 50 messages. After that it runs hourly. GitHub can start a run late when it is busy.
+5. Open the **Actions** tab, pick **Discord to Sheet**, and press **Run workflow**. The first run reads the channel's last 50 messages. After that it is set to run every 10 minutes. GitHub skips or delays many of those, so expect gaps between runs. Press **Run workflow** any time you want one right away.
 
 If a run fails, open it in the Actions tab. The last line says what went wrong. Nothing is skipped: the next run picks up where it stopped.
 

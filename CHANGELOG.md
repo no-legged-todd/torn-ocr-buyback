@@ -2,6 +2,10 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.4.3 — 2026-12-27 22:10 EST
+- Schedules the sync every 10 minutes instead of hourly. GitHub was skipping most hourly runs, leaving gaps of 3 to 8 hours.
+- Updates the setup guide, project notes and summaries to match.
+
 ## v1.4.2 — 2026-12-27 22:08 EST
 - Adds `CLAUDE.md`, a copy of `docs/PROJECT_NOTES.md`, so Claude Code loads the project notes automatically.
 
