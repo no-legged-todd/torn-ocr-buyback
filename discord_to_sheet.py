@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 RELEASED = "2026-12-27 22:07 EST"
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"

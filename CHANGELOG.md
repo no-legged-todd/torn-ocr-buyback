@@ -2,6 +2,10 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.4.1 — 2026-12-27 22:07 EST
+- Removes a Python cache folder committed by mistake.
+- Adds `.gitignore`, which also keeps a local `.env` file with keys out of the repo.
+
 ## v1.4.0 — 2026-12-27 22:07 EST
 - Adds the offline tests (`test_sync.py`).
 - Adds project notes for Claude Code (`docs/PROJECT_NOTES.md`) and the Discord summaries (`docs/summaries.md`).
