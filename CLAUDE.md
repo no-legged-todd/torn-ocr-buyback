@@ -8,7 +8,8 @@ Owner: Todd (GitHub `no-legged-todd`). The screenshots come from Torn (torn.com)
 
 ## Files
 - `discord_to_sheet.py`: the whole program. It runs once and exits.
-- `.github/workflows/hourly.yml`: tries to run it every 10 minutes (GitHub skips many scheduled runs; hourly slots gave only 4–5 runs a day), and from the Actions tab's Run workflow button.
+- `.github/workflows/hourly.yml`: tries to run it every 10 minutes (GitHub skips many scheduled runs; 10-minute slots gave only 2 runs in a day, so this is a backup for `hourly_timer.gs`), and from the Actions tab's Run workflow button.
+- `hourly_timer.gs`: a Google Apps Script that starts the workflow every hour through GitHub's API. Todd pastes it into script.google.com, so a push doesn't update the running copy. Its token is in that project's Script Properties, never in the repo.
 - `test_sync.py`: offline tests with no network and no keys. Run them with `python test_sync.py`; it must print `ALL PASS`.
 - `README.md`: setup guide for a non-technical reader. Keep it in plain language.
 - `CHANGELOG.md`: one dated entry per version, newest first.
@@ -68,6 +69,6 @@ Same image fingerprint (SHA-256 of the image bytes) as an earlier order → `Dup
 Python 3.12 with `requests`, `pillow`, `anthropic>=2.22,<3` (it uses `httpx2`, not `httpx`) and `gspread>=6,<7`. The versions are pinned in the workflow.
 
 ## Known limits
-- GitHub can start scheduled runs late, and turns them off after 60 days without a commit on a public repo.
+- GitHub skips most scheduled runs, and turns them off after 60 days without a commit on a public repo.
 - The session that built this couldn't create Git tags or GitHub releases. Versions are recorded in commits, `VERSION` and `CHANGELOG.md`.
 - The test sheet is "Torn Buyback OCR playground". Clear its data rows (not the headings) before going live.

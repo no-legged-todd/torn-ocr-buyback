@@ -4,7 +4,7 @@ Run: python test_sync.py   (prints ALL PASS)
 Needs: requests pillow "anthropic>=2.22,<3" "gspread>=6,<7"
 The sample order is the plushie screenshot used for the first live test.
 """
-import copy, inspect, json
+import copy, inspect, json, re
 from unittest import mock
 import anthropic, gspread, httpx2 as httpx
 import discord_to_sheet as d
@@ -87,4 +87,9 @@ assert [c[0] for c in calls]==["DELETE","PUT"] and s2.t["Reactions"][1][1]=="\u2
 calls.clear()
 with mock.patch.object(d,"discord_call",side_effect=fake): d.mark_posts(s2,"5")
 assert calls==[]
+# The Google timer must point at a workflow that exists and can be started by hand, and must hold no token
+gs=open("hourly_timer.gs",encoding="utf-8").read()
+wf=re.search(r'WORKFLOW = "(.+?)"',gs).group(1)
+assert "workflow_dispatch:" in open(".github/workflows/"+wf,encoding="utf-8").read()
+assert not re.search(r"gh[pousr]_\w{20}|github_pat_\w{20}",gs)
 print("ALL PASS")

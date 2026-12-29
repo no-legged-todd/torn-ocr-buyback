@@ -40,9 +40,28 @@ Create one at https://platform.claude.com and add a small amount of credit. This
 | `GOOGLE_SERVICE_ACCOUNT` | Everything inside the JSON key file |
 | `GOOGLE_SHEET_ID` | The Sheet ID |
 
-5. Open the **Actions** tab, pick **Discord to Sheet**, and press **Run workflow**. The first run reads the channel's last 50 messages. After that it is set to run every 10 minutes. GitHub skips or delays many of those, so expect gaps between runs. Press **Run workflow** any time you want one right away.
+5. Open the **Actions** tab, pick **Discord to Sheet**, and press **Run workflow**. The first run reads the channel's last 50 messages. After that GitHub is set to run it every 10 minutes, but it skips most of those and can leave gaps of many hours. Step 5 fixes that. Press **Run workflow** any time you want a run right away.
 
 If a run fails, open it in the Actions tab. The last line says what went wrong. Nothing is skipped: the next run picks up where it stopped.
+
+## 5. Make it run every hour
+A small Google script presses **Run workflow** for you once an hour. Google may start it a few minutes early or late.
+
+**Make a GitHub token**
+1. Open https://github.com/settings/personal-access-tokens/new.
+2. Name it `Buyback timer` and choose an expiration date. Put that date in your calendar, because the timer stops working when the token expires.
+3. Under **Repository access**, choose **Only select repositories** and pick this repository.
+4. Under **Permissions**, add the repository permission **Actions** and set it to **Read and write**. Add nothing else (GitHub includes **Metadata** by itself).
+5. Generate the token and copy it. GitHub shows it only once.
+
+**Set up the timer**
+1. Go to https://script.google.com and create a **New project**. Don't open it from inside your Sheet: people who can edit the Sheet could then see the token.
+2. Delete what's in the editor, paste in everything from `hourly_timer.gs`, and save. If you made your own copy of this repository, change the name on the `REPO` line to yours.
+3. Open **Project Settings** (the gear). Under **Script Properties**, add one called `GITHUB_TOKEN` and paste the token as its value. Don't put the token anywhere else.
+4. Back in the editor, choose **setUp** in the menu next to **Run**, then press **Run**. Google asks for permission. It may warn that the app isn't verified: that's because you just wrote it yourself, so choose **Advanced** and continue.
+5. The log should say `The hourly timer is on.` A new run should appear in GitHub's **Actions** tab within a minute or so.
+
+If the timer fails later, Google emails you, and the message says what to fix. To stop the timer, run **turnOff** the same way. To replace an expired token, change the value of `GITHUB_TOKEN`.
 
 ## Using the Sheet
 The script adds seven tabs and leaves your other tabs alone.

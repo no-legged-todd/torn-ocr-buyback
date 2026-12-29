@@ -34,7 +34,7 @@ Nothing new. Post screenshots like you already do. Make sure the whole list and 
 Repo: https://github.com/no-legged-todd/torn-ocr-buyback
 
 **Stack**
-• Python 3.12 script, run by GitHub Actions cron (set to every 10 minutes; GitHub skips some), plus a manual Run button
+• Python 3.12 script, run on GitHub Actions. A Google Apps Script timer can start it hourly, with GitHub's own schedule as a backup, plus a manual Run button
 • Discord REST API v10 with a bot token. No gateway connection; it reads channel history with an `after=` bookmark
 • Claude API (vision) reads the screenshots. Output is forced to a JSON schema (structured outputs), so we always get `{orders:[{total, items:[{name, quantity, line_total}]}]}`
 • Google Sheets through a service account (gspread)
