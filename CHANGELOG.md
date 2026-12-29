@@ -2,6 +2,9 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.5.0 — 2026-12-29 10:15 EST
+- Adds `hourly_timer.gs`, a Google script that starts the sync every hour, with setup steps in the README. The 10-minute schedule from v1.4.3 gave only 2 runs in its first day, so it stays on as a backup.
+
 ## v1.4.3 — 2026-12-27 22:10 EST
 - Schedules the sync every 10 minutes instead of hourly. GitHub was skipping most hourly runs, leaving gaps of 3 to 8 hours.
 - Updates the setup guide, project notes and summaries to match.
