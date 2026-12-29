@@ -2,6 +2,9 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.6.0 — 2026-12-29 18:43 EST
+- Adds a Bazaar tab with a bazaar's stock, its prices and Torn's market price, refreshed on every run. It needs the optional `TORN_BAZAAR_KEY` secret and stays empty without it.
+
 ## v1.5.0 — 2026-12-29 10:15 EST
 - Adds `hourly_timer.gs`, a Google script that starts the sync every hour, with setup steps in the README. The 10-minute schedule from v1.4.3 gave only 2 runs in its first day, so it stays on as a backup.
 

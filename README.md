@@ -30,7 +30,7 @@ Create one at https://platform.claude.com and add a small amount of credit. This
 1. Create a new **private** repository.
 2. Upload `discord_to_sheet.py` to it.
 3. Choose **Add file, Create new file**. Name it exactly `.github/workflows/hourly.yml` and paste in the contents of `hourly.yml`.
-4. Under **Settings, Secrets and variables, Actions**, add five repository secrets:
+4. Under **Settings, Secrets and variables, Actions**, add these repository secrets. The first five are required:
 
 | Secret name | What to paste |
 |---|---|
@@ -39,6 +39,7 @@ Create one at https://platform.claude.com and add a small amount of credit. This
 | `ANTHROPIC_API_KEY` | The Claude API key |
 | `GOOGLE_SERVICE_ACCOUNT` | Everything inside the JSON key file |
 | `GOOGLE_SHEET_ID` | The Sheet ID |
+| `TORN_BAZAAR_KEY` | Optional. A Torn API key from the bazaar's owner, to fill the Bazaar tab |
 
 5. Open the **Actions** tab, pick **Discord to Sheet**, and press **Run workflow**. The first run reads the channel's last 50 messages. After that GitHub is set to run it every 10 minutes, but it skips most of those and can leave gaps of many hours. Step 5 fixes that. Press **Run workflow** any time you want a run right away.
 
@@ -64,7 +65,7 @@ A small Google script presses **Run workflow** for you once an hour. Google may 
 If the timer fails later, Google emails you, and the message says what to fix. To stop the timer, run **turnOff** the same way. To replace an expired token, change the value of `GITHUB_TOKEN`.
 
 ## Using the Sheet
-The script adds seven tabs and leaves your other tabs alone.
+The script adds eight tabs and leaves your other tabs alone.
 
 | Tab | What it holds |
 |---|---|
@@ -75,8 +76,10 @@ The script adds seven tabs and leaves your other tabs alone.
 | Summary | Total money spent, and how many orders need a check |
 | State | The script's bookmark. Leave it alone |
 | Reactions | Which reaction each Discord post shows. Leave it alone |
+| Bazaar | What the bazaar has in stock, its prices, and Torn's market price |
 
 - **Status in Orders decides what counts.** Only `OK` is counted. To clear a `Check`, compare it with the Discord link, fix the numbers in Orders or Items, and change the status to `OK`. Use `Ignore` to leave it out.
 - **Discord reactions show what happened to each post:** ✅ counted, ⚠️ needs a check (the bot also replies with the reason), 🔁 duplicate, ❌ ignored. When you change a Status in Orders, the reaction updates on the next run.
-- **Inventory, Price Changes and Summary are rebuilt every run**, so don't type in them.
+- **Bazaar shows the stock at the last run.** It stays empty until you add `TORN_BAZAAR_KEY`. If Torn can't be reached, it keeps the last numbers, so check the Updated column.
+- **Inventory, Price Changes, Summary and Bazaar are rebuilt every run**, so don't type in them.
 - **Starting stock, sales or items used:** add a row to Items with the Order ID and Line total blank. Use a negative quantity for items that left.

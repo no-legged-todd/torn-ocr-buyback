@@ -14,14 +14,15 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-VERSION = "1.5.0"
-RELEASED = "2026-12-29 10:15 EST"
+VERSION = "1.6.0"
+RELEASED = "2026-12-29 18:43 EST"
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"
 FIRST_RUN_MESSAGES = 50   # how many recent messages the very first run looks at
 PRICE_JUMP = 1.5          # flag an item if its price is 1.5x higher or lower than last time
 MAX_IMAGE_BYTES = 3_500_000
 DISCORD = "https://discord.com/api/v10"
+TORN = "https://api.torn.com/v2"
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 
 TABS = {
@@ -33,6 +34,7 @@ TABS = {
     "Summary": ["Measure", "Value"],
     "State": ["Last Discord message read"],
     "Reactions": ["Discord message", "Reaction shown"],
+    "Bazaar": ["Item", "Type", "In stock", "Bazaar price", "Market price", "Above market %", "Updated (UTC)"],
 }
 
 # Reaction the bot puts on each screenshot post, by the order's Status in the sheet.
@@ -424,6 +426,42 @@ def mark_posts(sheet, channel):
     sheet.replace("Reactions", rows)
 
 
+# ---------- Torn bazaar ----------
+
+def bazaar_rows(items, now):
+    """One row per item and price, biggest stock first."""
+    rows = []
+    for i in items:
+        prices = {i["price"]: i["quantity"]}
+        if i["price"] is None:                  # single items such as weapons are priced one by one
+            prices = {}
+            for u in i["uids"]:
+                prices[u["price"]] = prices.get(u["price"], 0) + 1
+        market = i["market_price"]
+        for price, quantity in prices.items():
+            above = round((price / market - 1) * 100, 1) if market else ""
+            rows.append([i["name"], i["type"], quantity, price, market or "", above, now])
+    return sorted(rows, key=lambda r: (-r[2], r[0], r[3]))
+
+
+def update_bazaar(sheet):
+    """Refresh the Bazaar tab. A problem here never stops the sync, and the tab keeps its last good numbers."""
+    key = os.environ.get("TORN_BAZAAR_KEY", "").strip()
+    if not key:
+        return
+    try:
+        r = requests.get(TORN + "/user/bazaar", params={"cat": "All"},
+                         headers={"Authorization": "ApiKey " + key}, timeout=30)
+        data = r.json()
+        if "error" in data:                     # Torn sends errors with status 200
+            raise RuntimeError(f"Torn error {data['error'].get('code')}: {data['error'].get('error')}")
+        rows = bazaar_rows(data["bazaar"]["items"], datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
+        sheet.replace("Bazaar", rows)
+        print("Bazaar tab updated.")            # the run log is public, so no stock or prices here
+    except Exception as e:
+        print(f"Warning: could not update the Bazaar tab ({e}). Will try again next run.")
+
+
 # ---------- Main ----------
 
 def run(sheet, channel):
@@ -446,6 +484,7 @@ def run(sheet, channel):
     sheet.replace("Price Changes", changes)
     sheet.replace("Summary", summary)
     mark_posts(sheet, channel)
+    update_bazaar(sheet)
     print("Done.", summary[0], summary[2])
 
 
