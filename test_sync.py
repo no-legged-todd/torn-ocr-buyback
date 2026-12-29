@@ -87,6 +87,21 @@ assert [c[0] for c in calls]==["DELETE","PUT"] and s2.t["Reactions"][1][1]=="\u2
 calls.clear()
 with mock.patch.object(d,"discord_call",side_effect=fake): d.mark_posts(s2,"5")
 assert calls==[]
+# Bazaar tab: off without a key, rows built and sorted, errors keep the old rows and hide the key
+class R:
+    def __init__(s,j): s.j=j
+    def json(s): return s.j
+it=lambda n,q,p,m,u=():dict(id=1,name=n,type="Flower",quantity=q,price=p,market_price=m,uids=[dict(uid=k,price=x) for k,x in enumerate(u)],item_details=None)
+good={"bazaar":{"exists":True,"is_open":True,"items":[it("Crocus",54,8247,7209),it("Heather",699,40250,34955),it("Knife",3,None,100,(110,120,110)),it("Odd",1,5,0)]}}
+s3=Fake()
+with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":""}),mock.patch.object(d.requests,"get") as g: d.update_bazaar(s3); assert not g.called
+with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":"SECRETKEY"}):
+    with mock.patch.object(d.requests,"get",return_value=R(good)) as g: d.update_bazaar(s3)
+    assert "SECRETKEY" not in str(g.call_args.args)+str(g.call_args.kwargs["params"])
+    assert [r[:6] for r in s3.t["Bazaar"]]==[["Heather","Flower",699,40250,34955,15.1],["Crocus","Flower",54,8247,7209,14.4],["Knife","Flower",2,110,100,10.0],["Knife","Flower",1,120,100,20.0],["Odd","Flower",1,5,"",""]],s3.t["Bazaar"]
+    for bad in (dict(return_value=R({"error":{"code":2,"error":"Incorrect key"}})),dict(side_effect=d.requests.ConnectionError("down"))):
+        with mock.patch.object(d.requests,"get",**bad),mock.patch("builtins.print") as p: d.update_bazaar(s3)
+        assert "Warning" in str(p.call_args) and "SECRETKEY" not in str(p.call_args) and len(s3.t["Bazaar"])==5
 # The Google timer must point at a workflow that exists and can be started by hand, and must hold no token
 gs=open("hourly_timer.gs",encoding="utf-8").read()
 wf=re.search(r'WORKFLOW = "(.+?)"',gs).group(1)

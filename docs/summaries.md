@@ -47,6 +47,7 @@ Repo: https://github.com/no-legged-todd/torn-ocr-buyback
 4. Validate in code, then log to `Orders` and `Items`
 5. Rebuild `Inventory`, `Price Changes` and `Summary` from the logs
 6. Sync a Discord reaction to each order's status
+7. Refresh the `Bazaar` tab from Torn's API, if a key is set
 
 **Safeguards**
 • Rows must add up to the screenshot's total, and each row total must divide evenly by its quantity
