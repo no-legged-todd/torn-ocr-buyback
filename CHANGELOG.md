@@ -2,6 +2,9 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.6.1 — 2026-12-31 11:41 EST
+- Updates the Discord summaries: the sync now runs every hour, and the technical one covers the timer and the Bazaar tab.
+
 ## v1.6.0 — 2026-12-29 18:43 EST
 - Adds a Bazaar tab with a bazaar's stock, its prices and Torn's market price, refreshed on every run. It needs the optional `TORN_BAZAAR_KEY` secret and stays empty without it.
 

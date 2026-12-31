@@ -10,7 +10,7 @@ Each one fits in a single Discord message (under 2,000 characters). Update them 
 Trade screenshots posted in this channel are now logged in our Google Sheet automatically. No more typing in items and prices by hand.
 
 **What it does**
-• Through the day, a bot reads new screenshots posted here
+• Every hour, a bot reads new screenshots posted here
 • It records every item, quantity and price, plus the total
 • The sheet keeps a running inventory, each item's latest and average price, price changes over time, and total money spent
 
@@ -24,17 +24,17 @@ The bot reacts to each screenshot:
 Anything with ⚠️ is left out of the totals until someone checks it, so a bad read never quietly throws off our numbers.
 
 **What you need to do**
-Nothing new. Post screenshots like you already do. Make sure the whole list and the "Total value" line are visible.
+Nothing new. Post screenshots like you already do, and look for the reaction within about an hour. Make sure the whole list and the "Total value" line are visible.
 ```
 
 ## Technical summary
 
 ````
-**🔧 Buyback Tracker: Technical Overview** (v1.3.1)
+**🔧 Buyback Tracker: Technical Overview** (v1.6.1)
 Repo: https://github.com/no-legged-todd/torn-ocr-buyback
 
 **Stack**
-• Python 3.12 script, run on GitHub Actions. A Google Apps Script timer can start it hourly, with GitHub's own schedule as a backup, plus a manual Run button
+• Python 3.12 script, run on GitHub Actions. A Google Apps Script timer starts it every hour; GitHub's own schedule is the backup, and there's a manual Run button
 • Discord REST API v10 with a bot token. No gateway connection; it reads channel history with an `after=` bookmark
 • Claude API (vision) reads the screenshots. Output is forced to a JSON schema (structured outputs), so we always get `{orders:[{total, items:[{name, quantity, line_total}]}]}`
 • Google Sheets through a service account (gspread)
@@ -47,7 +47,7 @@ Repo: https://github.com/no-legged-todd/torn-ocr-buyback
 4. Validate in code, then log to `Orders` and `Items`
 5. Rebuild `Inventory`, `Price Changes` and `Summary` from the logs
 6. Sync a Discord reaction to each order's status
-7. Refresh the `Bazaar` tab from Torn's API, if a key is set
+7. Refresh the `Bazaar` tab (stock, prices, market price) from Torn's API
 
 **Safeguards**
 • Rows must add up to the screenshot's total, and each row total must divide evenly by its quantity
