@@ -14,8 +14,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-VERSION = "1.8.0"
-RELEASED = "2027-01-01 17:19 EST"
+VERSION = "1.9.0"
+RELEASED = "2027-01-01 17:21 EST"
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"
 FIRST_RUN_MESSAGES = 50   # how many recent messages the very first run looks at
@@ -42,6 +42,7 @@ TABS = {
 # A post with several orders gets the first one in this list that applies.
 MARKS = {"check": "\u26a0\ufe0f", "duplicate": "\U0001f501", "ok": "\u2705", "ignore": "\u274c"}
 GONE = "post deleted"
+BAZAAR_TITLE = "**\U0001f6d2 Bazaar stock**"      # also how the bot recognises its own Bazaar posts
 
 SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["orders"],
@@ -449,7 +450,7 @@ def bazaar_message(rows, is_open):
     """The Discord text: each item's stock and listed price, cut to fit Discord's 2,000-character limit.
     Market prices stay out of it: the bazaar's owner wants only the listed price shown."""
     now = int(time.time())
-    top = "**\U0001f6d2 Bazaar stock**" + ("" if is_open else " (closed right now)")
+    top = BAZAAR_TITLE + ("" if is_open else " (closed right now)")
     end = f"Prices in Torn dollars. Updated <t:{now}:f>"        # Discord shows this in each reader's own time zone
     if not rows:
         return f"{top}\nNothing in stock.\n{end}"
@@ -476,7 +477,7 @@ def bazaar_call(method, path, body=None):
         code = r.json().get("code")
     except ValueError:
         code = None
-    if method in ("PATCH", "DELETE") and code in (10003, 10008):            # the forum post or message was deleted
+    if code == 10008 or (code == 10003 and method in ("PATCH", "DELETE")):            # the forum post or message was deleted
         return None
     hints = {50001: "The bot can't see that channel.", 50013: "The bot isn't allowed to post there.",
              10003: "Channel not found. Check DISCORD_BAZAAR_CHANNEL_ID.",
@@ -498,35 +499,59 @@ def edit_forum_post(place, body):
     return bazaar_call("PATCH", path, body) is not None
 
 
+def bazaar_post_exists(place, message):
+    """Ask Discord whether the post is really there."""
+    return bazaar_call("GET", f"/channels/{place}/messages/{message}") is not None
+
+
+def delete_bazaar_post(place, message):
+    """Delete a post and check that it's gone. Returns True once it is."""
+    try:
+        gone = bazaar_call("DELETE", f"/channels/{place}/messages/{message}") is None
+        return gone or not bazaar_post_exists(place, message)
+    except Exception:
+        return False
+
+
 def post_bazaar(sheet, target, rows, is_open):
-    """Show the bazaar in Discord. In a channel: post it again, then delete the older post.
+    """Show the bazaar in Discord. In a channel: post it, check it's there, and only then delete older posts.
     In a forum: edit one post, because deleting forum posts needs the Manage Threads permission."""
     body = {"content": bazaar_message(rows, is_open), "allowed_mentions": {"parse": []},
             "flags": 4096}                                      # 4096: a silent message, no notification
     bare = lambda v: str(v).replace("id ", "")
     save = lambda posts: sheet.replace("Bazaar Post", [["id " + v for v in p] for p in posts])
     saved = [[bare(v) for v in r.values()] for r in sheet.rows("Bazaar Post")]
-    if bazaar_call("GET", f"/channels/{target}").get("type") == 15:        # 15: a forum
+    forum = bazaar_call("GET", f"/channels/{target}").get("type") == 15        # 15: a forum
+    old, bot, new = [p for p in saved if p[1] != p[2]], None, None
+    if forum:
         new = next((p for p in saved if p[0] == target and p[1] == p[2]), None)
         edit = {k: v for k, v in body.items() if k != "flags"}
-        if not new or not edit_forum_post(new[1], edit):
-            made = bazaar_call("POST", f"/channels/{target}/threads",
-                               {"name": "Bazaar stock", "auto_archive_duration": 10080, "message": body})
-            new = [target, made["id"], made["id"]]
+        if new and not edit_forum_post(new[1], edit):
+            new = None
+    for _ in range(2):                                          # if the post isn't there, post once more
+        if not new:
+            if forum:
+                made = bazaar_call("POST", f"/channels/{target}/threads",
+                                   {"name": "Bazaar stock", "auto_archive_duration": 10080, "message": body})
+                new = [target, made["id"], made["id"]]
+            else:
+                made = bazaar_call("POST", f"/channels/{target}/messages", body)
+                new, bot = [target, target, made["id"]], made.get("author", {}).get("id")
+            save([new] + old)               # saved before deleting, so a crash can't lose track of a post
+        if bazaar_post_exists(new[1], new[2]):
+            break
+        new = None
     else:
-        new = [target, target, bazaar_call("POST", f"/channels/{target}/messages", body)["id"]]
-    old = [p for p in saved if p != new and p[1] != p[2]]
-    save([new] + old)                       # saved before deleting, so a crash can't lose track of a post
-    left = []
-    for p in old:
-        try:
-            bazaar_call("DELETE", f"/channels/{p[1]}/messages/{p[2]}")
-        except Exception:
-            left.append(p)
-    if old:
-        save([new] + left)
+        raise RuntimeError("The new post isn't showing in the channel, so older posts were kept.")
+    if bot:                                 # read the channel for any other Bazaar posts of the bot's
+        known = {p[2] for p in old} | {new[2]}
+        for m in bazaar_call("GET", f"/channels/{target}/messages?limit=100") or []:
+            if m["id"] not in known and m["author"]["id"] == bot and m["content"].startswith(BAZAAR_TITLE):
+                old.append([target, target, m["id"]])
+    left = [p for p in old if not delete_bazaar_post(p[1], p[2])]
+    save([new] + left)
     if left:
-        print("Warning: could not delete an older Bazaar post. Will try again next run.")
+        print("Warning: an older Bazaar post is still up. Will try to delete it again next run.")
 
 
 def update_bazaar(sheet, channel):
@@ -550,7 +575,7 @@ def update_bazaar(sheet, channel):
     try:
         target = os.environ.get("DISCORD_BAZAAR_CHANNEL_ID", "").strip() or channel
         post_bazaar(sheet, target, rows, data["bazaar"]["is_open"])
-        print("Bazaar post updated.")
+        print("Bazaar post is up (checked in Discord).")
     except Exception as e:                      # other errors can contain channel IDs, and the log is public
         why = e if isinstance(e, RuntimeError) else type(e).__name__
         print(f"Warning: could not update the Bazaar post ({why}). Will try again next run.")

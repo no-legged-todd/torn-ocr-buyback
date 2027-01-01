@@ -2,6 +2,10 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.9.0 — 2027-01-01 17:21 EST
+- Checks in Discord that the new Bazaar post is there before deleting the older one, and that the older one is gone. If the new post is missing it posts once more, and keeps the older post if that fails too.
+- Also removes any stray Bazaar posts the bot left behind.
+
 ## v1.8.0 — 2027-01-01 17:19 EST
 - Posts the bazaar's stock fresh on every run and deletes the older post, so it stays near the bottom of the channel. It's sent silently. In a forum, one post is edited instead.
 

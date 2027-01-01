@@ -106,34 +106,54 @@ with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":"SECRETKEY"}):
 class D:
     def __init__(s,c,j): s.status_code=c; s.j=j; s.text=json.dumps(j)
     def json(s): return s.j
-rows=s3.t["Bazaar"]; s4=Fake(); calls=[]; script={}
-def dc(m,p,params=None,body=None):
-    calls.append((m,p,body)); q=script.get((m,p))
-    return q.pop(0) if q else D(200,{"id":"77","type":0})
-def post(t):
-    calls.clear()
-    with mock.patch.object(d,"discord_call",side_effect=dc): d.post_bazaar(s4,t,rows,True)
-    return [c[:2] for c in calls]
-NEW=("POST","/channels/5/messages"); SEE=("GET","/channels/5")
-def made(p,k): script[("POST",p)]=[D(201,{"id":str(i)}) for i in k]
-made("/channels/5/messages",[77,78,79,80])
-assert post("5")==[SEE,NEW] and s4.t["Bazaar Post"]==[["id 5","id 5","id 77"]]
-sent=calls[1][2]; assert sent["allowed_mentions"]=={"parse":[]} and sent["flags"]==4096 and "Heather" in sent["content"]
-assert "40,250" in sent["content"] and "34,955" not in sent["content"] and "Market" not in sent["content"]   # listed price only
-script[("DELETE","/channels/5/messages/77")]=[D(204,None)]
-assert post("5")==[SEE,NEW,("DELETE","/channels/5/messages/77")] and s4.t["Bazaar Post"]==[["id 5","id 5","id 78"]]   # new one first
-script[("DELETE","/channels/5/messages/78")]=[D(500,{})]                     # a failed delete is remembered and retried
-with mock.patch("builtins.print") as p: post("5")
-assert "Warning" in str(p.call_args) and [r[2] for r in s4.t["Bazaar Post"]]==["id 79","id 78"]
-script[("DELETE","/channels/5/messages/78")]=[D(404,{"code":10008})]; post("5"); assert s4.t["Bazaar Post"]==[["id 5","id 5","id 80"]]
-script[SEE]=[D(403,{"code":50001})]                                          # can't post: the older post stays
-try: post("5"); assert 0
-except RuntimeError: assert len(calls)==1 and s4.t["Bazaar Post"]==[["id 5","id 5","id 80"]]
-F6=("GET","/channels/6"); script[F6]=[D(200,{"type":15}) for _ in range(3)]; made("/channels/6/threads",[88,89])   # moved to a forum
-assert post("6")==[F6,("POST","/channels/6/threads"),("DELETE","/channels/5/messages/80")] and s4.t["Bazaar Post"]==[["id 6","id 88","id 88"]]
-E=("PATCH","/channels/88/messages/88"); script[E]=[D(400,{"code":50083})]
-assert post("6")==[F6,E,("PATCH","/channels/88"),E]
-script[E]=[D(404,{"code":10008})]; assert post("6")[-1]==("POST","/channels/6/threads") and s4.t["Bazaar Post"]==[["id 6","id 89","id 89"]]
+rows=s3.t["Bazaar"]
+class Discord:
+    """A pretend Discord that stores posts. fail(method,path) can return a reply to use instead, or "lost"."""
+    def __init__(s,**ch): s.ch={k[1:]:v for k,v in ch.items()}; s.msgs={}; s.n=100; s.log=[]; s.fail=lambda m,p:None; s.archived=set()
+    def up(s,c): return [i for (x,i),m in s.msgs.items() if x==c]
+    def add(s,c,i,content,who="bot"): s.msgs[c,i]=dict(id=i,content=content,author=dict(id=who))
+    def __call__(s,m,p,params=None,body=None):
+        s.log.append((m,p)); f=s.fail(m,p); q=p.split("?")[0].split("/")[2:]
+        if f and f!="lost": return f
+        if m=="POST":
+            s.n+=1; i=str(s.n); s.last=body
+            if q[1]=="threads": s.ch[i]=11; s.add(i,i,body["message"]["content"]); return D(201,{"id":i})
+            if f!="lost": s.add(q[0],i,body["content"])
+            return D(200,{"id":i,"author":{"id":"bot"}})
+        if len(q)==1:
+            if m=="PATCH": s.archived.discard(q[0])
+            return D(200,{"type":s.ch[q[0]]}) if q[0] in s.ch else D(404,{"code":10003})
+        if len(q)==2: return D(200,[x for (c,_),x in s.msgs.items() if c==q[0]])
+        if (q[0],q[2]) not in s.msgs: return D(404,{"code":10008})
+        if m=="DELETE": del s.msgs[q[0],q[2]]; return D(204,None)
+        if m=="PATCH":
+            if q[0] in s.archived: return D(400,{"code":50083})
+            s.msgs[q[0],q[2]]["content"]=body["content"]
+        return D(200,s.msgs[q[0],q[2]])
+dc=Discord(c5=0,c6=15); s4=Fake(); book=lambda:[[v[3:] for v in r] for r in s4.t["Bazaar Post"]]
+def post(t,fail=lambda m,p:None):
+    dc.log.clear(); dc.fail=fail
+    with mock.patch.object(d,"discord_call",side_effect=dc),mock.patch("builtins.print") as p:
+        try: d.post_bazaar(s4,t,rows,True)
+        except RuntimeError as e: return str(e)
+    return str(p.call_args or "")
+assert post("5")=="" and dc.up("5")==["101"] and book()==[["5","5","101"]]
+assert dc.last["allowed_mentions"]=={"parse":[]} and dc.last["flags"]==4096
+assert "40,250" in dc.last["content"] and "34,955" not in dc.last["content"] and "Market" not in dc.last["content"]   # listed price only
+assert post("5")=="" and dc.up("5")==["102"] and book()==[["5","5","102"]]
+order=[x for x in dc.log if x[1].endswith(("/messages","/102","/101"))]
+assert order==[("POST","/channels/5/messages"),("GET","/channels/5/messages/102"),("DELETE","/channels/5/messages/101"),("GET","/channels/5/messages/101")],order   # post, check, delete, check
+lost=iter(["lost"]); assert post("5",lambda m,p: next(lost,None) if m=="POST" else None)=="" and dc.up("5")==["104"]   # first try vanished: posted again
+assert "older posts were kept" in post("5",lambda m,p:"lost" if m=="POST" else None) and dc.up("5")==["104"]             # never vanishes the last post
+assert post("5")=="" and dc.up("5")==["107"] and book()==[["5","5","107"]]
+assert "50013" not in post("5",lambda m,p:D(403,{"code":50013}) if m=="POST" else None) and dc.up("5")==["107"]
+assert "still up" in post("5",lambda m,p:D(500,{}) if m=="DELETE" else None) and dc.up("5")==["107","108"]                # remembered and retried
+assert "still up" in post("5",lambda m,p:D(204,None) if m=="DELETE" else None) and len(dc.up("5"))==3                    # Discord says deleted, but it's still there
+dc.add("5","1",d.BAZAAR_TITLE+" stray"); dc.add("5","2","hello"); dc.add("5","3",d.BAZAAR_TITLE+" copied by a person","someone")
+assert post("5")=="" and dc.up("5")==["2","3","110"] and book()==[["5","5","110"]]                                      # strays go, other messages stay
+assert post("6")=="" and dc.up("5")==["2","3"] and dc.up("111")==["111"] and book()==[["6","111","111"]]                 # moved to a forum
+dc.archived.add("111"); assert post("6")=="" and not dc.archived and not any(m=="POST" for m,_ in dc.log)
+del dc.msgs["111","111"]; assert post("6")=="" and dc.up("112")==["112"] and book()==[["6","112","112"]]
 m=d.bazaar_message([["Item number %d"%i,"x",9999,1234567890,1234567890,1,""] for i in range(200)],False); assert len(m)<=2000 and "more in the sheet" in m and "closed" in m
 assert "Nothing in stock" in d.bazaar_message([],True)
 with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":"K","DISCORD_BAZAAR_CHANNEL_ID":"9"}),mock.patch.object(d.requests,"get",return_value=R(good)),\
