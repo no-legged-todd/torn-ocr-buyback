@@ -14,8 +14,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-VERSION = "1.7.1"
-RELEASED = "2027-01-01 17:18 EST"
+VERSION = "1.8.0"
+RELEASED = "2027-01-01 17:19 EST"
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"
 FIRST_RUN_MESSAGES = 50   # how many recent messages the very first run looks at
@@ -470,11 +470,13 @@ def bazaar_call(method, path, body=None):
     r = discord_call(method, path, body=body)
     if r.status_code in (200, 201):
         return r.json()
+    if r.status_code == 204:
+        return {}
     try:
         code = r.json().get("code")
     except ValueError:
         code = None
-    if method == "PATCH" and code in (10003, 10008):            # the forum post or message was deleted
+    if method in ("PATCH", "DELETE") and code in (10003, 10008):            # the forum post or message was deleted
         return None
     hints = {50001: "The bot can't see that channel.", 50013: "The bot isn't allowed to post there.",
              10003: "Channel not found. Check DISCORD_BAZAAR_CHANNEL_ID.",
@@ -484,30 +486,47 @@ def bazaar_call(method, path, body=None):
     raise error
 
 
+def edit_forum_post(place, body):
+    """Update a forum post in place. Returns False if it was deleted."""
+    path = f"/channels/{place}/messages/{place}"                # a forum post's first message shares its ID
+    try:
+        return bazaar_call("PATCH", path, body) is not None
+    except RuntimeError as e:
+        if getattr(e, "code", None) != 50083:                   # 50083: Discord archived a quiet post
+            raise
+    bazaar_call("PATCH", f"/channels/{place}", {"archived": False})
+    return bazaar_call("PATCH", path, body) is not None
+
+
 def post_bazaar(sheet, target, rows, is_open):
-    """Keep one Discord post showing the bazaar: edit it if it exists, otherwise create it."""
-    body = {"content": bazaar_message(rows, is_open), "allowed_mentions": {"parse": []}}
+    """Show the bazaar in Discord. In a channel: post it again, then delete the older post.
+    In a forum: edit one post, because deleting forum posts needs the Manage Threads permission."""
+    body = {"content": bazaar_message(rows, is_open), "allowed_mentions": {"parse": []},
+            "flags": 4096}                                      # 4096: a silent message, no notification
     bare = lambda v: str(v).replace("id ", "")
+    save = lambda posts: sheet.replace("Bazaar Post", [["id " + v for v in p] for p in posts])
     saved = [[bare(v) for v in r.values()] for r in sheet.rows("Bazaar Post")]
-    if saved and saved[0][0] == target:
-        _, place, message = saved[0]
-        path = f"/channels/{place}/messages/{message}"
-        try:
-            reply = bazaar_call("PATCH", path, body)
-        except RuntimeError as e:
-            if getattr(e, "code", None) != 50083:               # 50083: Discord archived a quiet forum post
-                raise
-            bazaar_call("PATCH", f"/channels/{place}", {"archived": False})
-            reply = bazaar_call("PATCH", path, body)
-        if reply:
-            return
     if bazaar_call("GET", f"/channels/{target}").get("type") == 15:        # 15: a forum
-        post = bazaar_call("POST", f"/channels/{target}/threads",
-                           {"name": "Bazaar stock", "auto_archive_duration": 10080, "message": body})
-        place = message = post["id"]                            # a forum post's first message shares its ID
+        new = next((p for p in saved if p[0] == target and p[1] == p[2]), None)
+        edit = {k: v for k, v in body.items() if k != "flags"}
+        if not new or not edit_forum_post(new[1], edit):
+            made = bazaar_call("POST", f"/channels/{target}/threads",
+                               {"name": "Bazaar stock", "auto_archive_duration": 10080, "message": body})
+            new = [target, made["id"], made["id"]]
     else:
-        place, message = target, bazaar_call("POST", f"/channels/{target}/messages", body)["id"]
-    sheet.replace("Bazaar Post", [["id " + target, "id " + place, "id " + message]])
+        new = [target, target, bazaar_call("POST", f"/channels/{target}/messages", body)["id"]]
+    old = [p for p in saved if p != new and p[1] != p[2]]
+    save([new] + old)                       # saved before deleting, so a crash can't lose track of a post
+    left = []
+    for p in old:
+        try:
+            bazaar_call("DELETE", f"/channels/{p[1]}/messages/{p[2]}")
+        except Exception:
+            left.append(p)
+    if old:
+        save([new] + left)
+    if left:
+        print("Warning: could not delete an older Bazaar post. Will try again next run.")
 
 
 def update_bazaar(sheet, channel):

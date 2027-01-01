@@ -2,6 +2,9 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.8.0 — 2027-01-01 17:19 EST
+- Posts the bazaar's stock fresh on every run and deletes the older post, so it stays near the bottom of the channel. It's sent silently. In a forum, one post is edited instead.
+
 ## v1.7.1 — 2027-01-01 17:18 EST
 - The Bazaar post shows only the bazaar's listed price. Market prices stay in the Sheet.
 
