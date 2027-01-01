@@ -2,6 +2,9 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.7.1 — 2027-01-01 17:18 EST
+- The Bazaar post shows only the bazaar's listed price. Market prices stay in the Sheet.
+
 ## v1.7.0 — 2027-01-01 17:18 EST
 - Adds one Discord post showing the bazaar's stock and prices, edited on every run. It goes in the trade channel unless the optional `DISCORD_BAZAAR_CHANNEL_ID` secret names another channel or forum.
 

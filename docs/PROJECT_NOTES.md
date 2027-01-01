@@ -34,7 +34,7 @@ Owner: Todd (GitHub `no-legged-todd`). The screenshots come from Torn (torn.com)
 5. Save those rows and the new bookmark in **one** `batch_update` request, so a crash can't count a post twice. A message whose Order IDs (`<message id>-<n>`) are already in Orders is skipped.
 6. Rebuild Inventory, Price Changes and Summary from Orders and Items (`calculate`).
 7. Sync reactions (`mark_posts`).
-8. If `TORN_BAZAAR_KEY` is set, rebuild the Bazaar tab from Torn's API (`update_bazaar`). A failure prints a warning and never fails the run. A key only ever shows its own owner's bazaar. Then create or edit the one Discord post showing it (`post_bazaar`), in `DISCORD_BAZAAR_CHANNEL_ID` (text channel or forum) or else the trade channel.
+8. If `TORN_BAZAAR_KEY` is set, rebuild the Bazaar tab from Torn's API (`update_bazaar`). A failure prints a warning and never fails the run. A key only ever shows its own owner's bazaar. Then create or edit the one Discord post showing it (`post_bazaar`), in `DISCORD_BAZAAR_CHANNEL_ID` (text channel or forum) or else the trade channel. The post shows only the listed price, never the market price.
 
 ## Sheet tabs
 | Tab | Written by | Notes |

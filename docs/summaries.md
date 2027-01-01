@@ -31,7 +31,7 @@ Nothing new. Post screenshots like you already do, and look for the reaction wit
 ## Technical summary
 
 ````
-**🔧 Buyback Tracker: Technical Overview** (v1.7.0)
+**🔧 Buyback Tracker: Technical Overview** (v1.7.1)
 Repo: https://github.com/no-legged-todd/torn-ocr-buyback
 
 **Stack**
