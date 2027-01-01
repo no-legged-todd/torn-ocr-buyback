@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-VERSION = "1.7.0"
+VERSION = "1.7.1"
 RELEASED = "2027-01-01 17:18 EST"
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"
@@ -446,17 +446,17 @@ def bazaar_rows(items, now):
 
 
 def bazaar_message(rows, is_open):
-    """The Discord text: one line per item, cut to fit Discord's 2,000-character limit."""
+    """The Discord text: each item's stock and listed price, cut to fit Discord's 2,000-character limit.
+    Market prices stay out of it: the bazaar's owner wants only the listed price shown."""
     now = int(time.time())
     top = "**\U0001f6d2 Bazaar stock**" + ("" if is_open else " (closed right now)")
     end = f"Prices in Torn dollars. Updated <t:{now}:f>"        # Discord shows this in each reader's own time zone
     if not rows:
         return f"{top}\nNothing in stock.\n{end}"
-    line = lambda name, *nums: f"{name[:18]:<18}{nums[0]:>6}{nums[1]:>12}{nums[2]:>12}"
-    number = lambda v: f"{v:,}" if isinstance(v, (int, float)) else "-"
-    lines, room = [line("Item", "Qty", "Price", "Market")], 1700
+    line = lambda name, *nums: f"{name[:18]:<18}{nums[0]:>6}{nums[1]:>12}"
+    lines, room = [line("Item", "Qty", "Price")], 1700
     for r in rows:
-        text = line(r[0].replace("`", "'"), number(r[2]), number(r[3]), number(r[4]))
+        text = line(r[0].replace("`", "'"), f"{r[2]:,}", f"{r[3]:,}")
         if sum(len(x) + 1 for x in lines) + len(text) > room:
             break
         lines.append(text)

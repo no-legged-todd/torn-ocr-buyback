@@ -116,6 +116,7 @@ def post(t):
     return [c[:2] for c in calls]
 assert post("5")==[("GET","/channels/5"),("POST","/channels/5/messages")] and s4.t["Bazaar Post"]==[["id 5","id 5","id 77"]]
 assert calls[1][2]["allowed_mentions"]=={"parse":[]} and "Heather" in calls[1][2]["content"]
+assert "40,250" in calls[1][2]["content"] and "34,955" not in calls[1][2]["content"] and "Market" not in calls[1][2]["content"]   # listed price only
 assert post("5")==[("PATCH","/channels/5/messages/77")]
 script[("PATCH","/channels/5/messages/77")]=[D(404,{"code":10008})]; assert post("5")[-1]==("POST","/channels/5/messages")
 script[("GET","/channels/6")]=[D(200,{"type":15})]; script[("POST","/channels/6/threads")]=[D(201,{"id":"88"})]
@@ -123,7 +124,7 @@ assert post("6")==[("GET","/channels/6"),("POST","/channels/6/threads")] and s4.
 script[("PATCH","/channels/88/messages/88")]=[D(400,{"code":50083})]
 assert post("6")==[("PATCH","/channels/88/messages/88"),("PATCH","/channels/88"),("PATCH","/channels/88/messages/88")]
 m=d.bazaar_message([["Item number %d"%i,"x",9999,1234567890,1234567890,1,""] for i in range(200)],False); assert len(m)<=2000 and "more in the sheet" in m and "closed" in m
-assert "Nothing in stock" in d.bazaar_message([],True) and "-" in d.bazaar_message([["Odd","x",1,5,"","",""]],True)
+assert "Nothing in stock" in d.bazaar_message([],True)
 with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":"K","DISCORD_BAZAAR_CHANNEL_ID":"9"}),mock.patch.object(d.requests,"get",return_value=R(good)),\
   mock.patch.object(d,"post_bazaar",side_effect=d.requests.ConnectionError("/channels/123456")) as pb,mock.patch("builtins.print") as p: d.update_bazaar(s3,"5")
 assert pb.call_args.args[1]=="9" and "Warning" in str(p.call_args) and "123456" not in str(p.call_args)
