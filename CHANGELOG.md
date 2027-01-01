@@ -2,6 +2,9 @@
 
 Times are US Eastern. The version running is shown at the top of each run's log in the Actions tab.
 
+## v1.7.0 — 2027-01-01 17:18 EST
+- Adds one Discord post showing the bazaar's stock and prices, edited on every run. It goes in the trade channel unless the optional `DISCORD_BAZAAR_CHANNEL_ID` secret names another channel or forum.
+
 ## v1.6.1 — 2026-12-31 11:41 EST
 - Updates the Discord summaries: the sync now runs every hour, and the technical one covers the timer and the Bazaar tab.
 

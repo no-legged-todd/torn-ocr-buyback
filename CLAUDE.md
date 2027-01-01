@@ -23,7 +23,7 @@ Owner: Todd (GitHub `no-legged-todd`). The screenshots come from Torn (torn.com)
    - Use semantic versioning: patch for fixes, minor for features, major for anything that breaks the existing sheet.
 2. **Run `python test_sync.py` before every push**, and add a test for each new behaviour.
 3. **Never change the existing tabs' column headings or their order.** The live sheet already uses them, and the script stops with an error if they don't match. To store something new, add a new tab to `TABS`; missing tabs are created automatically.
-4. **Never put secrets in the repo.** They all come from GitHub Actions secrets as environment variables: `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID`, `ANTHROPIC_API_KEY`, `GOOGLE_SERVICE_ACCOUNT` (the whole JSON key) and `GOOGLE_SHEET_ID`, plus the optional `TORN_BAZAAR_KEY`. For local runs, use a `.env` file and keep it out of Git.
+4. **Never put secrets in the repo.** They all come from GitHub Actions secrets as environment variables: `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID`, `ANTHROPIC_API_KEY`, `GOOGLE_SERVICE_ACCOUNT` (the whole JSON key) and `GOOGLE_SHEET_ID`, plus the optional `TORN_BAZAAR_KEY` and `DISCORD_BAZAAR_CHANNEL_ID`. For local runs, use a `.env` file and keep it out of Git.
 5. **The repo is public, and so are its run logs.** Don't print bazaar stock or keys. Don't commit screenshots, sheet data, Discord IDs or member names.
 
 ## How a run works
@@ -34,7 +34,7 @@ Owner: Todd (GitHub `no-legged-todd`). The screenshots come from Torn (torn.com)
 5. Save those rows and the new bookmark in **one** `batch_update` request, so a crash can't count a post twice. A message whose Order IDs (`<message id>-<n>`) are already in Orders is skipped.
 6. Rebuild Inventory, Price Changes and Summary from Orders and Items (`calculate`).
 7. Sync reactions (`mark_posts`).
-8. If `TORN_BAZAAR_KEY` is set, rebuild the Bazaar tab from Torn's API (`update_bazaar`). A failure prints a warning and never fails the run. A key only ever shows its own owner's bazaar.
+8. If `TORN_BAZAAR_KEY` is set, rebuild the Bazaar tab from Torn's API (`update_bazaar`). A failure prints a warning and never fails the run. A key only ever shows its own owner's bazaar. Then create or edit the one Discord post showing it (`post_bazaar`), in `DISCORD_BAZAAR_CHANNEL_ID` (text channel or forum) or else the trade channel.
 
 ## Sheet tabs
 | Tab | Written by | Notes |
@@ -45,6 +45,7 @@ Owner: Todd (GitHub `no-legged-todd`). The screenshots come from Torn (torn.com)
 | State | script | The bookmark in A2. |
 | Reactions | script | Which reaction each post shows, so only changed posts are touched. `post deleted` means stop trying. |
 | Bazaar | rebuilt each run | The key owner's bazaar stock. Not part of Inventory or any total. |
+| Bazaar Post | script | IDs of the one Discord post that shows the bazaar. |
 
 All values are written as plain strings or numbers (`stringValue` and `numberValue`, or `raw=True`), so text read from an image can never run as a formula.
 

@@ -14,8 +14,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-VERSION = "1.6.1"
-RELEASED = "2026-12-31 11:41 EST"
+VERSION = "1.7.0"
+RELEASED = "2027-01-01 17:18 EST"
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5"
 FIRST_RUN_MESSAGES = 50   # how many recent messages the very first run looks at
@@ -35,6 +35,7 @@ TABS = {
     "State": ["Last Discord message read"],
     "Reactions": ["Discord message", "Reaction shown"],
     "Bazaar": ["Item", "Type", "In stock", "Bazaar price", "Market price", "Above market %", "Updated (UTC)"],
+    "Bazaar Post": ["Posted to", "Channel", "Discord message"],
 }
 
 # Reaction the bot puts on each screenshot post, by the order's Status in the sheet.
@@ -444,8 +445,74 @@ def bazaar_rows(items, now):
     return sorted(rows, key=lambda r: (-r[2], r[0], r[3]))
 
 
-def update_bazaar(sheet):
-    """Refresh the Bazaar tab. A problem here never stops the sync, and the tab keeps its last good numbers."""
+def bazaar_message(rows, is_open):
+    """The Discord text: one line per item, cut to fit Discord's 2,000-character limit."""
+    now = int(time.time())
+    top = "**\U0001f6d2 Bazaar stock**" + ("" if is_open else " (closed right now)")
+    end = f"Prices in Torn dollars. Updated <t:{now}:f>"        # Discord shows this in each reader's own time zone
+    if not rows:
+        return f"{top}\nNothing in stock.\n{end}"
+    line = lambda name, *nums: f"{name[:18]:<18}{nums[0]:>6}{nums[1]:>12}{nums[2]:>12}"
+    number = lambda v: f"{v:,}" if isinstance(v, (int, float)) else "-"
+    lines, room = [line("Item", "Qty", "Price", "Market")], 1700
+    for r in rows:
+        text = line(r[0].replace("`", "'"), number(r[2]), number(r[3]), number(r[4]))
+        if sum(len(x) + 1 for x in lines) + len(text) > room:
+            break
+        lines.append(text)
+    left = len(rows) - (len(lines) - 1)
+    more = f"\n...and {left} more in the sheet." if left else ""
+    return f"{top}\n```\n" + "\n".join(lines) + f"\n```{more}\n{end}"
+
+
+def bazaar_call(method, path, body=None):
+    """Returns Discord's reply, or None if the post is gone."""
+    r = discord_call(method, path, body=body)
+    if r.status_code in (200, 201):
+        return r.json()
+    try:
+        code = r.json().get("code")
+    except ValueError:
+        code = None
+    if method == "PATCH" and code in (10003, 10008):            # the forum post or message was deleted
+        return None
+    hints = {50001: "The bot can't see that channel.", 50013: "The bot isn't allowed to post there.",
+             10003: "Channel not found. Check DISCORD_BAZAAR_CHANNEL_ID.",
+             40067: "That forum needs a tag on every post."}
+    error = RuntimeError(f"Discord error {r.status_code}. {hints.get(code, '')}".strip())
+    error.code = code
+    raise error
+
+
+def post_bazaar(sheet, target, rows, is_open):
+    """Keep one Discord post showing the bazaar: edit it if it exists, otherwise create it."""
+    body = {"content": bazaar_message(rows, is_open), "allowed_mentions": {"parse": []}}
+    bare = lambda v: str(v).replace("id ", "")
+    saved = [[bare(v) for v in r.values()] for r in sheet.rows("Bazaar Post")]
+    if saved and saved[0][0] == target:
+        _, place, message = saved[0]
+        path = f"/channels/{place}/messages/{message}"
+        try:
+            reply = bazaar_call("PATCH", path, body)
+        except RuntimeError as e:
+            if getattr(e, "code", None) != 50083:               # 50083: Discord archived a quiet forum post
+                raise
+            bazaar_call("PATCH", f"/channels/{place}", {"archived": False})
+            reply = bazaar_call("PATCH", path, body)
+        if reply:
+            return
+    if bazaar_call("GET", f"/channels/{target}").get("type") == 15:        # 15: a forum
+        post = bazaar_call("POST", f"/channels/{target}/threads",
+                           {"name": "Bazaar stock", "auto_archive_duration": 10080, "message": body})
+        place = message = post["id"]                            # a forum post's first message shares its ID
+    else:
+        place, message = target, bazaar_call("POST", f"/channels/{target}/messages", body)["id"]
+    sheet.replace("Bazaar Post", [["id " + target, "id " + place, "id " + message]])
+
+
+def update_bazaar(sheet, channel):
+    """Refresh the Bazaar tab and its Discord post. A problem here never stops the sync, and both keep
+    their last good numbers."""
     key = os.environ.get("TORN_BAZAAR_KEY", "").strip()
     if not key:
         return
@@ -460,6 +527,14 @@ def update_bazaar(sheet):
         print("Bazaar tab updated.")            # the run log is public, so no stock or prices here
     except Exception as e:
         print(f"Warning: could not update the Bazaar tab ({e}). Will try again next run.")
+        return
+    try:
+        target = os.environ.get("DISCORD_BAZAAR_CHANNEL_ID", "").strip() or channel
+        post_bazaar(sheet, target, rows, data["bazaar"]["is_open"])
+        print("Bazaar post updated.")
+    except Exception as e:                      # other errors can contain channel IDs, and the log is public
+        why = e if isinstance(e, RuntimeError) else type(e).__name__
+        print(f"Warning: could not update the Bazaar post ({why}). Will try again next run.")
 
 
 # ---------- Main ----------
@@ -484,7 +559,7 @@ def run(sheet, channel):
     sheet.replace("Price Changes", changes)
     sheet.replace("Summary", summary)
     mark_posts(sheet, channel)
-    update_bazaar(sheet)
+    update_bazaar(sheet, channel)
     print("Done.", summary[0], summary[2])
 
 

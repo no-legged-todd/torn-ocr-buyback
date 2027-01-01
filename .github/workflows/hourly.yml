@@ -25,4 +25,5 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
-          TORN_BAZAAR_KEY: ${{ secrets.TORN_BAZAAR_KEY }}   # optional, fills the Bazaar tab
+          TORN_BAZAAR_KEY: ${{ secrets.TORN_BAZAAR_KEY }}   # optional, fills the Bazaar tab and post
+          DISCORD_BAZAAR_CHANNEL_ID: ${{ secrets.DISCORD_BAZAAR_CHANNEL_ID }}   # optional, moves the Bazaar post
