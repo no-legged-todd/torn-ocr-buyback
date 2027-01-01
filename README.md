@@ -39,7 +39,8 @@ Create one at https://platform.claude.com and add a small amount of credit. This
 | `ANTHROPIC_API_KEY` | The Claude API key |
 | `GOOGLE_SERVICE_ACCOUNT` | Everything inside the JSON key file |
 | `GOOGLE_SHEET_ID` | The Sheet ID |
-| `TORN_BAZAAR_KEY` | Optional. A Torn API key from the bazaar's owner, to fill the Bazaar tab |
+| `TORN_BAZAAR_KEY` | Optional. A Torn API key from the bazaar's owner, to fill the Bazaar tab and its Discord post |
+| `DISCORD_BAZAAR_CHANNEL_ID` | Optional. The channel or forum for the Bazaar post. Without it, the post goes in the trade channel |
 
 5. Open the **Actions** tab, pick **Discord to Sheet**, and press **Run workflow**. The first run reads the channel's last 50 messages. After that GitHub is set to run it every 10 minutes, but it skips most of those and can leave gaps of many hours. Step 5 fixes that. Press **Run workflow** any time you want a run right away.
 
@@ -65,7 +66,7 @@ A small Google script presses **Run workflow** for you once an hour. Google may 
 If the timer fails later, Google emails you, and the message says what to fix. To stop the timer, run **turnOff** the same way. To replace an expired token, change the value of `GITHUB_TOKEN`.
 
 ## Using the Sheet
-The script adds eight tabs and leaves your other tabs alone.
+The script adds nine tabs and leaves your other tabs alone.
 
 | Tab | What it holds |
 |---|---|
@@ -77,9 +78,11 @@ The script adds eight tabs and leaves your other tabs alone.
 | State | The script's bookmark. Leave it alone |
 | Reactions | Which reaction each Discord post shows. Leave it alone |
 | Bazaar | What the bazaar has in stock, its prices, and Torn's market price |
+| Bazaar Post | Where the bot's Bazaar post is. Leave it alone |
 
 - **Status in Orders decides what counts.** Only `OK` is counted. To clear a `Check`, compare it with the Discord link, fix the numbers in Orders or Items, and change the status to `OK`. Use `Ignore` to leave it out.
 - **Discord reactions show what happened to each post:** ✅ counted, ⚠️ needs a check (the bot also replies with the reason), 🔁 duplicate, ❌ ignored. When you change a Status in Orders, the reaction updates on the next run.
 - **Bazaar shows the stock at the last run.** It stays empty until you add `TORN_BAZAAR_KEY`. If Torn can't be reached, it keeps the last numbers, so check the Updated column.
+- **The bot also keeps one Bazaar post in Discord** and edits it every run, so nobody gets pinged. If someone deletes it, the next run makes a new one. To move it, set `DISCORD_BAZAAR_CHANNEL_ID` and delete the old post yourself. In a forum, the bot also needs Send Messages in Threads.
 - **Inventory, Price Changes, Summary and Bazaar are rebuilt every run**, so don't type in them.
 - **Starting stock, sales or items used:** add a row to Items with the Order ID and Line total blank. Use a negative quantity for items that left.

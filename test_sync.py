@@ -94,14 +94,39 @@ class R:
 it=lambda n,q,p,m,u=():dict(id=1,name=n,type="Flower",quantity=q,price=p,market_price=m,uids=[dict(uid=k,price=x) for k,x in enumerate(u)],item_details=None)
 good={"bazaar":{"exists":True,"is_open":True,"items":[it("Crocus",54,8247,7209),it("Heather",699,40250,34955),it("Knife",3,None,100,(110,120,110)),it("Odd",1,5,0)]}}
 s3=Fake()
-with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":""}),mock.patch.object(d.requests,"get") as g: d.update_bazaar(s3); assert not g.called
+with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":""}),mock.patch.object(d.requests,"get") as g: d.update_bazaar(s3,"5"); assert not g.called
 with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":"SECRETKEY"}):
-    with mock.patch.object(d.requests,"get",return_value=R(good)) as g: d.update_bazaar(s3)
+    with mock.patch.object(d.requests,"get",return_value=R(good)) as g,mock.patch.object(d,"post_bazaar"): d.update_bazaar(s3,"5")
     assert "SECRETKEY" not in str(g.call_args.args)+str(g.call_args.kwargs["params"])
     assert [r[:6] for r in s3.t["Bazaar"]]==[["Heather","Flower",699,40250,34955,15.1],["Crocus","Flower",54,8247,7209,14.4],["Knife","Flower",2,110,100,10.0],["Knife","Flower",1,120,100,20.0],["Odd","Flower",1,5,"",""]],s3.t["Bazaar"]
     for bad in (dict(return_value=R({"error":{"code":2,"error":"Incorrect key"}})),dict(side_effect=d.requests.ConnectionError("down"))):
-        with mock.patch.object(d.requests,"get",**bad),mock.patch("builtins.print") as p: d.update_bazaar(s3)
+        with mock.patch.object(d.requests,"get",**bad),mock.patch("builtins.print") as p,mock.patch.object(d,"post_bazaar") as pb: d.update_bazaar(s3,"5"); assert not pb.called
         assert "Warning" in str(p.call_args) and "SECRETKEY" not in str(p.call_args) and len(s3.t["Bazaar"])==5
+# Bazaar post: created once, then edited; remade if deleted or moved; forums; archived posts; no IDs in the log
+class D:
+    def __init__(s,c,j): s.status_code=c; s.j=j; s.text=json.dumps(j)
+    def json(s): return s.j
+rows=s3.t["Bazaar"]; s4=Fake(); calls=[]; script={}
+def dc(m,p,params=None,body=None):
+    calls.append((m,p,body)); q=script.get((m,p))
+    return q.pop(0) if q else D(200,{"id":"77","type":0})
+def post(t):
+    calls.clear()
+    with mock.patch.object(d,"discord_call",side_effect=dc): d.post_bazaar(s4,t,rows,True)
+    return [c[:2] for c in calls]
+assert post("5")==[("GET","/channels/5"),("POST","/channels/5/messages")] and s4.t["Bazaar Post"]==[["id 5","id 5","id 77"]]
+assert calls[1][2]["allowed_mentions"]=={"parse":[]} and "Heather" in calls[1][2]["content"]
+assert post("5")==[("PATCH","/channels/5/messages/77")]
+script[("PATCH","/channels/5/messages/77")]=[D(404,{"code":10008})]; assert post("5")[-1]==("POST","/channels/5/messages")
+script[("GET","/channels/6")]=[D(200,{"type":15})]; script[("POST","/channels/6/threads")]=[D(201,{"id":"88"})]
+assert post("6")==[("GET","/channels/6"),("POST","/channels/6/threads")] and s4.t["Bazaar Post"]==[["id 6","id 88","id 88"]]
+script[("PATCH","/channels/88/messages/88")]=[D(400,{"code":50083})]
+assert post("6")==[("PATCH","/channels/88/messages/88"),("PATCH","/channels/88"),("PATCH","/channels/88/messages/88")]
+m=d.bazaar_message([["Item number %d"%i,"x",9999,1234567890,1234567890,1,""] for i in range(200)],False); assert len(m)<=2000 and "more in the sheet" in m and "closed" in m
+assert "Nothing in stock" in d.bazaar_message([],True) and "-" in d.bazaar_message([["Odd","x",1,5,"","",""]],True)
+with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":"K","DISCORD_BAZAAR_CHANNEL_ID":"9"}),mock.patch.object(d.requests,"get",return_value=R(good)),\
+  mock.patch.object(d,"post_bazaar",side_effect=d.requests.ConnectionError("/channels/123456")) as pb,mock.patch("builtins.print") as p: d.update_bazaar(s3,"5")
+assert pb.call_args.args[1]=="9" and "Warning" in str(p.call_args) and "123456" not in str(p.call_args)
 # The Google timer must point at a workflow that exists and can be started by hand, and must hold no token
 gs=open("hourly_timer.gs",encoding="utf-8").read()
 wf=re.search(r'WORKFLOW = "(.+?)"',gs).group(1)

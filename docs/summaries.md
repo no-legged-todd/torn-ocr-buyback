@@ -13,6 +13,7 @@ Trade screenshots posted in this channel are now logged in our Google Sheet auto
 • Every hour, a bot reads new screenshots posted here
 • It records every item, quantity and price, plus the total
 • The sheet keeps a running inventory, each item's latest and average price, price changes over time, and total money spent
+• One post from the bot shows what the bazaar has in stock and its prices, updated every hour
 
 **How you'll know it's been handled**
 The bot reacts to each screenshot:
@@ -30,7 +31,7 @@ Nothing new. Post screenshots like you already do, and look for the reaction wit
 ## Technical summary
 
 ````
-**🔧 Buyback Tracker: Technical Overview** (v1.6.1)
+**🔧 Buyback Tracker: Technical Overview** (v1.7.0)
 Repo: https://github.com/no-legged-todd/torn-ocr-buyback
 
 **Stack**
@@ -47,7 +48,7 @@ Repo: https://github.com/no-legged-todd/torn-ocr-buyback
 4. Validate in code, then log to `Orders` and `Items`
 5. Rebuild `Inventory`, `Price Changes` and `Summary` from the logs
 6. Sync a Discord reaction to each order's status
-7. Refresh the `Bazaar` tab (stock, prices, market price) from Torn's API
+7. Refresh the `Bazaar` tab from Torn's API and edit one Discord post with the stock
 
 **Safeguards**
 • Rows must add up to the screenshot's total, and each row total must divide evenly by its quantity
