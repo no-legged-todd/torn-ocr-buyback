@@ -83,6 +83,6 @@ The script adds nine tabs and leaves your other tabs alone.
 - **Status in Orders decides what counts.** Only `OK` is counted. To clear a `Check`, compare it with the Discord link, fix the numbers in Orders or Items, and change the status to `OK`. Use `Ignore` to leave it out.
 - **Discord reactions show what happened to each post:** ✅ counted, ⚠️ needs a check (the bot also replies with the reason), 🔁 duplicate, ❌ ignored. When you change a Status in Orders, the reaction updates on the next run.
 - **Bazaar shows the stock at the last run.** It stays empty until you add `TORN_BAZAAR_KEY`. If Torn can't be reached, it keeps the last numbers, so check the Updated column.
-- **The bot also keeps one Bazaar post in Discord** and edits it every run, so nobody gets pinged. If someone deletes it, the next run makes a new one. To move it, set `DISCORD_BAZAAR_CHANNEL_ID` and delete the old post yourself. In a forum, the bot also needs Send Messages in Threads.
+- **The bot also posts the bazaar's stock in Discord** every run, without a notification, and then deletes its older post. To move it, set `DISCORD_BAZAAR_CHANNEL_ID`. In a forum, it edits one post instead, and also needs Send Messages in Threads.
 - **Inventory, Price Changes, Summary and Bazaar are rebuilt every run**, so don't type in them.
 - **Starting stock, sales or items used:** add a row to Items with the Order ID and Line total blank. Use a negative quantity for items that left.

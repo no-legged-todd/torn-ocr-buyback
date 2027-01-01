@@ -102,7 +102,7 @@ with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":"SECRETKEY"}):
     for bad in (dict(return_value=R({"error":{"code":2,"error":"Incorrect key"}})),dict(side_effect=d.requests.ConnectionError("down"))):
         with mock.patch.object(d.requests,"get",**bad),mock.patch("builtins.print") as p,mock.patch.object(d,"post_bazaar") as pb: d.update_bazaar(s3,"5"); assert not pb.called
         assert "Warning" in str(p.call_args) and "SECRETKEY" not in str(p.call_args) and len(s3.t["Bazaar"])==5
-# Bazaar post: created once, then edited; remade if deleted or moved; forums; archived posts; no IDs in the log
+# Bazaar post: reposted silently, then the older one is deleted; forums edit one post; no IDs in the log
 class D:
     def __init__(s,c,j): s.status_code=c; s.j=j; s.text=json.dumps(j)
     def json(s): return s.j
@@ -114,15 +114,26 @@ def post(t):
     calls.clear()
     with mock.patch.object(d,"discord_call",side_effect=dc): d.post_bazaar(s4,t,rows,True)
     return [c[:2] for c in calls]
-assert post("5")==[("GET","/channels/5"),("POST","/channels/5/messages")] and s4.t["Bazaar Post"]==[["id 5","id 5","id 77"]]
-assert calls[1][2]["allowed_mentions"]=={"parse":[]} and "Heather" in calls[1][2]["content"]
-assert "40,250" in calls[1][2]["content"] and "34,955" not in calls[1][2]["content"] and "Market" not in calls[1][2]["content"]   # listed price only
-assert post("5")==[("PATCH","/channels/5/messages/77")]
-script[("PATCH","/channels/5/messages/77")]=[D(404,{"code":10008})]; assert post("5")[-1]==("POST","/channels/5/messages")
-script[("GET","/channels/6")]=[D(200,{"type":15})]; script[("POST","/channels/6/threads")]=[D(201,{"id":"88"})]
-assert post("6")==[("GET","/channels/6"),("POST","/channels/6/threads")] and s4.t["Bazaar Post"]==[["id 6","id 88","id 88"]]
-script[("PATCH","/channels/88/messages/88")]=[D(400,{"code":50083})]
-assert post("6")==[("PATCH","/channels/88/messages/88"),("PATCH","/channels/88"),("PATCH","/channels/88/messages/88")]
+NEW=("POST","/channels/5/messages"); SEE=("GET","/channels/5")
+def made(p,k): script[("POST",p)]=[D(201,{"id":str(i)}) for i in k]
+made("/channels/5/messages",[77,78,79,80])
+assert post("5")==[SEE,NEW] and s4.t["Bazaar Post"]==[["id 5","id 5","id 77"]]
+sent=calls[1][2]; assert sent["allowed_mentions"]=={"parse":[]} and sent["flags"]==4096 and "Heather" in sent["content"]
+assert "40,250" in sent["content"] and "34,955" not in sent["content"] and "Market" not in sent["content"]   # listed price only
+script[("DELETE","/channels/5/messages/77")]=[D(204,None)]
+assert post("5")==[SEE,NEW,("DELETE","/channels/5/messages/77")] and s4.t["Bazaar Post"]==[["id 5","id 5","id 78"]]   # new one first
+script[("DELETE","/channels/5/messages/78")]=[D(500,{})]                     # a failed delete is remembered and retried
+with mock.patch("builtins.print") as p: post("5")
+assert "Warning" in str(p.call_args) and [r[2] for r in s4.t["Bazaar Post"]]==["id 79","id 78"]
+script[("DELETE","/channels/5/messages/78")]=[D(404,{"code":10008})]; post("5"); assert s4.t["Bazaar Post"]==[["id 5","id 5","id 80"]]
+script[SEE]=[D(403,{"code":50001})]                                          # can't post: the older post stays
+try: post("5"); assert 0
+except RuntimeError: assert len(calls)==1 and s4.t["Bazaar Post"]==[["id 5","id 5","id 80"]]
+F6=("GET","/channels/6"); script[F6]=[D(200,{"type":15}) for _ in range(3)]; made("/channels/6/threads",[88,89])   # moved to a forum
+assert post("6")==[F6,("POST","/channels/6/threads"),("DELETE","/channels/5/messages/80")] and s4.t["Bazaar Post"]==[["id 6","id 88","id 88"]]
+E=("PATCH","/channels/88/messages/88"); script[E]=[D(400,{"code":50083})]
+assert post("6")==[F6,E,("PATCH","/channels/88"),E]
+script[E]=[D(404,{"code":10008})]; assert post("6")[-1]==("POST","/channels/6/threads") and s4.t["Bazaar Post"]==[["id 6","id 89","id 89"]]
 m=d.bazaar_message([["Item number %d"%i,"x",9999,1234567890,1234567890,1,""] for i in range(200)],False); assert len(m)<=2000 and "more in the sheet" in m and "closed" in m
 assert "Nothing in stock" in d.bazaar_message([],True)
 with mock.patch.dict(d.os.environ,{"TORN_BAZAAR_KEY":"K","DISCORD_BAZAAR_CHANNEL_ID":"9"}),mock.patch.object(d.requests,"get",return_value=R(good)),\
